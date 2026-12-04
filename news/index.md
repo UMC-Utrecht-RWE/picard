@@ -2,6 +2,13 @@
 
 ## picard (development version)
 
+### Fixed
+
+- In
+  [`logger::log_error`](https://daroczig.github.io/logger/reference/log_level.html)
+  might contain curly brackets from error message from DuckDB or JSONs.
+  Fix stops logger from crashing.
+
 ### Changed
 
 - CI now runs the shared workflows from
