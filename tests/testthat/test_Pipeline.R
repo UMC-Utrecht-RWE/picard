@@ -49,6 +49,22 @@ testthat::test_that("Pipeline stops on step error", {
   testthat::expect_equal(out, "OK")
 })
 
+testthat::test_that("Pipeline keeps step errors containing curly braces", {
+  bad_path <- file.path(tempdir(), "bad_step_braces.R")
+  writeLines(
+    "stop('{\"exception_type\":\"IO\",\"msg\":\"x\"}')",
+    con = bad_path
+  )
+
+  yaml_path <- file.path(tempdir(), "config_error_braces.yaml")
+  yaml::write_yaml(list(steps = list(FAIL = bad_path)), yaml_path)
+
+  pl <- picard::pipeline$new(config_pipeline = yaml_path)
+
+  # without skip_formatter, glue fails before this error is raised
+  testthat::expect_error(pl$run(), regexp = "Pipeline aborted at step: FAIL")
+})
+
 testthat::test_that("run_substeps executes selected substeps", {
   marker <- tempfile()
   cfg <- create_substep_config(c("step_a", "step_b"), marker_path = marker)

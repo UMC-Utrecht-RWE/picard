@@ -98,11 +98,14 @@ pipeline <- R6::R6Class(
           },
           error = function(e) {
             logger::log_error(
-              base::paste(
-                "Failed at",
-                step_name,
-                "with error:",
-                e
+              logger::skip_formatter(
+                # error text may contain { }
+                base::paste(
+                  "Failed at",
+                  step_name,
+                  "with error:",
+                  e
+                )
               )
             )
             base::stop(

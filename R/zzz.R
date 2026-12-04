@@ -45,6 +45,7 @@ utils::globalVariables(c(
   "max_gap_s",
   "message",
   "midpoint_s",
+  "min_start",
   "n",
   "n_blocks",
   "n_logs",
