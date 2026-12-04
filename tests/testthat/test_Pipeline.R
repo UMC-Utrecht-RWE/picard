@@ -51,7 +51,10 @@ testthat::test_that("Pipeline stops on step error", {
 
 testthat::test_that("Pipeline keeps step errors containing curly braces", {
   bad_path <- file.path(tempdir(), "bad_step_braces.R")
-  writeLines("stop('{\"exception_type\":\"IO\",\"msg\":\"x\"}')", con = bad_path)
+  writeLines(
+    "stop('{\"exception_type\":\"IO\",\"msg\":\"x\"}')",
+    con = bad_path
+  )
 
   yaml_path <- file.path(tempdir(), "config_error_braces.yaml")
   yaml::write_yaml(list(steps = list(FAIL = bad_path)), yaml_path)
