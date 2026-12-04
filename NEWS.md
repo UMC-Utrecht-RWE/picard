@@ -1,5 +1,8 @@
 # picard (development version)
 
+## Fixed
+- In `logger::log_error` might contain curly brackets from error message from DuckDB or JSONs. Fix stops logger from crashing.
+
 ## Changed
 
 - CI now runs the shared workflows from [rwe-ecosystem](https://github.com/UMC-Utrecht-RWE/rwe-ecosystem) `@v2` through a single `.github/workflows/ci.yaml` (R CMD check, lint and Air formatting, coverage, pkgdown).
