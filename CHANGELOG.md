@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `load_functions()` loads a step's shared R files and selected helper folders into the calling substep after `load_config()`.
+
 ### Changed
 
 - "Reading file: ..." is logged at INFO only for data files read with `load()`. Files read internally (configuration YAML with `load_config()`, SQL with `load_sql_query()`) are logged at DEBUG, so a run no longer lists every configuration file.
@@ -14,25 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `delete_paths()` now defaults to a dry run, making deletion behavior consistent across the package, and its preview correctly reports nonexistent paths.
 - SQL execution now quotes `{identifier}` placeholders through DBI and binds `?` value parameters, including vectors for `IN (?)` clauses. Raw `load_sql_query(params=)` interpolation is deprecated because it cannot safely distinguish identifiers from values.
 - `R/zzz.R`: grouped the `utils::globalVariables()` entries by where they're used instead of one flat list.
-- CI now runs the shared workflows from [rwe-ecosystem](https://github.com/UMC-Utrecht-RWE/rwe-ecosystem) `@v2` through a single `.github/workflows/ci.yaml` (R CMD check, lint and Air formatting, coverage, pkgdown).
-- Code is formatted with [Air](https://posit-dev.github.io/air/) instead of styler; `air.toml` is managed by rwe-ecosystem and must not be edited here (CI fails if it differs). Run `air format .` before pushing. Formatting only, no behaviour changes.
-- `.lintr`: `indentation_linter` stays off (Air owns layout) and long lines are allowed in `tests/testthat` (long `test_that()` descriptions).
-- `R/run_logger.R`: the `# nolint` for `LoggerManager` moved to a `# nolint next` line, since Air moves trailing comments.
-- Documentation regenerated with roxygen2 8.1.0.
-- Adopted the rwe-ecosystem starter files: `.gitignore` (now also shares `.vscode/settings.json` and `.vscode/extensions.json`), `.Rbuildignore` entries, `.covrignore` (excludes `R/deprecated.R` and `R/zzz.R` from coverage), `_pkgdown.yml`, and a pull request template.
-- `.vscode/settings.json` sets Air as the R formatter with format on save; `.vscode/extensions.json` recommends the Air and R extensions.
-- `DESCRIPTION`: added `URL` (GitHub repository and pkgdown site) and `BugReports`.
-- Added `.git-blame-ignore-revs`, so `git blame` and GitHub's blame view skip the formatting-only commits of this migration.
-- `CHANGELOG.md` renamed to `NEWS.md` (pkgdown format: `# picard <version>` headings), so it ships with the package (`utils::news(package = "picard")`) and is shown as the pkgdown site's Changelog page. Release links are on the GitHub releases page.
+
+### Removed
+
+- Internal `dispatch_reader()`; `load()` and `load_raw()` call the registered reader directly.
 
 ### Fixed
 
-<<<<<<< HEAD:CHANGELOG.md
 - `R/zzz.R`: `min_start` (used by `.plot_script_timeline()`/`.plot_step_timeline()` in `R/post_run_analysis.R`) was missing from `utils::globalVariables()`, producing an R CMD check NOTE ("no visible binding for global variable 'min_start'"); added it to the whitelist.
-=======
-- "Reading file: ..." is logged at INFO only for data files read with `load()`. Files read internally (configuration YAML with `load_config()`, SQL with `load_sql_query()`) are logged at DEBUG, so a run no longer lists every configuration file. Function `dispatch_reader()` removed.
-- The package's own `code_quality.yaml`, `pkgdown.yaml`, `r_cmd_check.yaml`, `test_coverage.yaml` and `testthat.yaml` workflows, replaced by the shared ones (tests run inside R CMD check).
->>>>>>> 55779ac (Function dispatch_reader() removed.):NEWS.md
 
 ## [V1.2.5]
 
