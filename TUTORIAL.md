@@ -356,6 +356,18 @@ This is the core PICARD script pattern:
 - use PICARD helpers for audit and file I/O,
 - keep the actual transformation logic in plain R.
 
+When a substep needs helpers, call `load_functions()` after `load_config()`.
+For example, the following loads the R files directly in the configured T2
+functions directory, then those in `persons/` and `process_persons/`.
+
+```r
+picard::load_config()
+picard::load_functions("T2", c("persons", "process_persons"))
+```
+
+Omit the second argument to load only shared files. The helpers stay in
+the calling substep's environment.
+
 ## 9. Run the Full Pipeline
 
 In R:

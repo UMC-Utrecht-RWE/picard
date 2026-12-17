@@ -1,5 +1,9 @@
 # picard (development version)
 
+## Added
+
+- `load_functions()` loads a step's shared R files and selected helper folders into the calling substep after `load_config()`.
+
 ## Fixed
 - In `logger::log_error` might contain curly brackets from error message from DuckDB or JSONs. Fix stops logger from crashing.
 
