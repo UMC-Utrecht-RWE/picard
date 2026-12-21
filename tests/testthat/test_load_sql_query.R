@@ -440,3 +440,71 @@ testthat::test_that("If parquet_path provided and save_as_parquet is TRUE", {
 
   DBI::dbDisconnect(conn)
 })
+
+testthat::test_that("load_sql_query passes on other reader errors", {
+  picard:::.init_reader_registry()
+  withr::defer(picard:::.init_reader_registry())
+  picard:::register_reader("sql", function(path, ...) stop("disk on fire"))
+
+  tmp <- tempfile(fileext = ".sql")
+  writeLines("SELECT 1;", tmp)
+
+  testthat::expect_error(load_sql_query(tmp), "^disk on fire$")
+})
+
+testthat::test_that("identifiers must be a named list of non-empty strings", {
+  conn <- DBI::ANSI()
+
+  testthat::expect_error(
+    interpolate_sql_identifiers("SELECT * FROM {table}", list("x"), conn),
+    "identifiers must be a named list"
+  )
+  testthat::expect_error(
+    interpolate_sql_identifiers(
+      "SELECT * FROM {schema}.{table}", list(table = "x"), conn
+    ),
+    "Missing required identifiers: schema"
+  )
+  testthat::expect_error(
+    interpolate_sql_identifiers(
+      "SELECT * FROM {table}", list(table = ""), conn
+    ),
+    "Identifier 'table' must be one non-empty string."
+  )
+  testthat::expect_error(
+    interpolate_sql_identifiers(
+      "SELECT * FROM {table}", list(table = c("a", "b")), conn
+    ),
+    "Identifier 'table' must be one non-empty string."
+  )
+})
+
+testthat::test_that("a non-list params vector is treated as a list", {
+  out <- prepare_sql_params("SELECT ?, ?", c(1, 2))
+
+  testthat::expect_equal(out$sql, "SELECT ?, ?")
+  testthat::expect_equal(out$params, list(1, 2))
+})
+
+testthat::test_that("non-DuckDB connections save SELECT to Parquet", {
+  testthat::skip_if_not_installed("arrow")
+  result <- data.frame(id = 1:3, value = c("a", "b", "c"))
+  testthat::local_mocked_bindings(
+    dbGetQuery = function(conn, statement, ...) result,
+    .package = "DBI"
+  )
+  fake_conn <- structure(list(), class = "fake_connection")
+  parquet_path <- withr::local_tempdir()
+
+  out <- execute_sql_file(
+    "SELECT * FROM t",
+    fake_conn,
+    save_as_parquet = TRUE,
+    parquet_path = parquet_path
+  )
+
+  testthat::expect_equal(out, result)
+  written <- as.data.frame(arrow::open_dataset(parquet_path))
+  testthat::expect_equal(nrow(written), 3L)
+  testthat::expect_setequal(names(written), c("id", "value"))
+})

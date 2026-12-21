@@ -451,3 +451,63 @@ testthat::test_that("Test date_input as NA_character_", {
     "Unsupported date_input type; returning NA of class Date."
   )
 })
+
+testthat::test_that("load_config errors when the folder has no YAML", {
+  tmp <- withr::local_tempdir()
+  fs::dir_create(file.path(tmp, "configuration"))
+  writeLines("not yaml", file.path(tmp, "configuration", "notes.txt"))
+  withr::local_dir(tmp)
+
+  testthat::expect_error(load_config(), "No YAML files found in: ")
+})
+
+testthat::test_that("read_yaml reports a missing file as missing", {
+  missing <- file.path(withr::local_tempdir(), "absent.yaml")
+
+  testthat::expect_error(read_yaml(missing), "^File not found: ")
+})
+
+testthat::test_that("normalize_format_filter validates and cleans formats", {
+  testthat::expect_null(normalize_format_filter(NULL, "only_format"))
+  testthat::expect_error(
+    normalize_format_filter(1, "only_format"),
+    "only_format must be a character vector."
+  )
+  testthat::expect_error(
+    normalize_format_filter(c("R", NA), "only_format"),
+    "only_format cannot contain NA values."
+  )
+  testthat::expect_null(normalize_format_filter(c("", " ", "."), "only_format"))
+  testthat::expect_equal(
+    normalize_format_filter(c(".R", "r", " .SQL "), "only_format"),
+    c("r", "sql")
+  )
+})
+
+testthat::test_that("get_tracked_files handles missing and empty folders", {
+  testthat::expect_error(
+    get_tracked_files(path = file.path(withr::local_tempdir(), "absent")),
+    "Path does not exist: "
+  )
+  testthat::expect_identical(
+    get_tracked_files(path = withr::local_tempdir()),
+    character()
+  )
+})
+
+testthat::test_that("track_file_changes checks path, warns when empty", {
+  log_dir <- withr::local_tempdir()
+
+  testthat::expect_error(
+    track_file_changes(
+      log_dir = log_dir,
+      path = file.path(withr::local_tempdir(), "absent")
+    ),
+    "Specified path does not exist: "
+  )
+  testthat::expect_warning(
+    out <- track_file_changes(log_dir = log_dir, path = withr::local_tempdir()),
+    "No files found to track"
+  )
+  testthat::expect_null(out)
+})
