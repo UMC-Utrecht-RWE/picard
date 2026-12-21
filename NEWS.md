@@ -1,11 +1,46 @@
-# picard (development version)
+# picard 1.3.0
 
-## Fixed
-- In `logger::log_error` might contain curly brackets from error message from DuckDB or JSONs. Fix stops logger from crashing.
+## Upgrading from 1.2.x
+
+Deleting files is now opt-in. In 1.2.x, `delete_paths()` deleted straight
+away; in 1.3.0 it only reports what it would delete, unless you pass
+`dry_run = FALSE`. Code that relied on files actually being removed keeps
+running without an error, but deletes nothing, and later steps may then read
+stale files.
+
+```r
+# 1.2.x: deleted the files
+picard::delete_paths(c("out/a.csv", "out/b.csv"))
+
+# 1.3.0: the same call only prints "[DRY RUN] The following paths would be
+# deleted: ..."; to delete, say so
+picard::delete_paths(c("out/a.csv", "out/b.csv"), dry_run = FALSE)
+```
+
+The same applies to pipeline cleanup (`pl$clean()` and the `clean()` method
+of the T2 to T5 pipelines): pass `dry_run = FALSE` to delete. Cleanup also
+refuses to empty the filesystem root, your home directory, R's temporary
+directory and the current working directory.
+
+`delete_paths()` with a directory keeps the directory and empties it
+(files, subdirectories and hidden files), unless `del_dir = TRUE`, which
+deletes the directory itself. Its documentation wrongly said `del_dir`
+defaults to `TRUE`; the default has always been `FALSE`. Messages now mark a
+kept directory as "(contents only)".
+
+## Added
+
+- `load_functions()` loads a step's shared R files and selected helper folders into the calling substep after `load_config()`.
 
 ## Changed
 
+- "Reading file: ..." is logged at INFO only for data files read with `load()`. Files read internally (configuration YAML with `load_config()`, SQL with `load_sql_query()`) are logged at DEBUG, so a run no longer lists every configuration file.
+- Pipeline cleanup is now a dry run by default, requires `dry_run = FALSE` to delete files, and refuses dangerous targets such as the filesystem root, home directory, session temporary directory, and current working directory. T2-T5 cleanup methods follow the same behavior.
+- `delete_paths()` now defaults to a dry run, making deletion behavior consistent across the package, and its preview correctly reports nonexistent paths.
+- SQL execution now quotes `{identifier}` placeholders through DBI and binds `?` value parameters, including vectors for `IN (?)` clauses. Raw `load_sql_query(params=)` interpolation is deprecated because it cannot safely distinguish identifiers from values.
+- `R/zzz.R`: grouped the `utils::globalVariables()` entries by where they're used instead of one flat list.
 - CI now runs the shared workflows from [rwe-ecosystem](https://github.com/UMC-Utrecht-RWE/rwe-ecosystem) `@v2` through a single `.github/workflows/ci.yaml` (R CMD check, lint and Air formatting, coverage, pkgdown).
+- The coverage check fails below 95% (`threshold: 95` in `ci.yaml`; the shared default is 85%).
 - Code is formatted with [Air](https://posit-dev.github.io/air/) instead of styler; `air.toml` is managed by rwe-ecosystem and must not be edited here (CI fails if it differs). Run `air format .` before pushing. Formatting only, no behaviour changes.
 - `.lintr`: `indentation_linter` stays off (Air owns layout) and long lines are allowed in `tests/testthat` (long `test_that()` descriptions).
 - `R/run_logger.R`: the `# nolint` for `LoggerManager` moved to a `# nolint next` line, since Air moves trailing comments.
@@ -18,8 +53,15 @@
 
 ## Removed
 
-- "Reading file: ..." is logged at INFO only for data files read with `load()`. Files read internally (configuration YAML with `load_config()`, SQL with `load_sql_query()`) are logged at DEBUG, so a run no longer lists every configuration file. Function `dispatch_reader()` removed.
+- Internal `dispatch_reader()`; `load()` and `load_raw()` call the registered reader directly.
 - The package's own `code_quality.yaml`, `pkgdown.yaml`, `r_cmd_check.yaml`, `test_coverage.yaml` and `testthat.yaml` workflows, replaced by the shared ones (tests run inside R CMD check).
+
+## Fixed
+
+- `R/zzz.R`: `min_start` (used by `.plot_script_timeline()`/`.plot_step_timeline()` in `R/post_run_analysis.R`) was missing from `utils::globalVariables()`, producing an R CMD check NOTE ("no visible binding for global variable 'min_start'"); added it to the whitelist.
+- In `logger::log_error` might contain curly brackets from error message from DuckDB or JSONs. Fix stops logger from crashing.
+- `delete_paths(dir, dry_run = FALSE)` with the default `del_dir = FALSE` left hidden files (such as `.gitkeep`) in the directory, so it was not emptied. It now deletes everything inside, as `clean()` does.
+- `start_script_logging(capture_prints = FALSE)` started the script but didn't record that it owned it, so `stop_script_logging()` did nothing: "Script ended" was never logged, and the logger still considered the script running, which made later scripts in the same session skip their own logging.
 
 # picard 1.2.5
 

@@ -89,22 +89,25 @@ delete_parquet_partition <- function(
 #'
 #' @param paths Character vector or list of paths to delete.
 #'   Elements may be files or directories.
-#' @param dry_run Logical; if `TRUE` (default FALSE), no files are deleted.
-#' @param del_dir Logical; if `TRUE` (default), delete directories as well
-#' as files.
+#' @param dry_run Logical; if `TRUE` (the default), no files are deleted.
+#' @param del_dir Logical; if `TRUE`, a directory in `paths` is deleted
+#'   together with everything in it. If `FALSE` (the default), the directory
+#'   is kept and emptied: every file and subdirectory inside it is deleted,
+#'   hidden files included.
 #'
-#' @return NULL
+#' @return A `data.table` with one row per path: `path`, `exists` and `type`
+#'   (`"file"`, `"directory"` or `"unrecognized"`).
 #'
 #' @examples
 #' \dontrun{
-#' delete_paths("path/to/file.txt")
-#' delete_paths(c("a.txt", "b.txt"), dry_run = FALSE)
-#' delete_paths("data/", del_dir = TRUE)
+#'    delete_paths("path/to/file.txt") # Preview only
+#'    delete_paths(c("a.txt", "b.txt"), dry_run = FALSE)
+#'    delete_paths("data/", dry_run = FALSE, del_dir = TRUE)
 #' }
 #' @export
 delete_paths <- function(
   paths,
-  dry_run = FALSE,
+  dry_run = TRUE,
   del_dir = FALSE
 ) {
   # Validate step
@@ -165,6 +168,12 @@ delete_paths <- function(
   # Delete existing paths
   registry_files_exists <- registry_files[exists == TRUE]
   registry_files_not_exists <- registry_files[exists == FALSE]
+  # A kept directory is only emptied: say so wherever it is listed
+  targets <- registry_files_exists$path
+  if (!del_dir) {
+    kept <- registry_files_exists$type == "directory"
+    targets[kept] <- paste0(targets[kept], " (contents only)")
+  }
 
   # Exit if nothing exists.
   if (nrow(registry_files_exists) == 0) {
@@ -178,7 +187,7 @@ delete_paths <- function(
   if (dry_run) {
     msg <- paste0(
       "[DRY RUN] The following paths would be deleted:\n",
-      paste0(registry_files_exists$path, collapse = "\n ")
+      paste0(targets, collapse = "\n ")
     )
     message(msg)
     logger::log_info(msg)
@@ -186,7 +195,7 @@ delete_paths <- function(
     if (nrow(registry_files_not_exists) > 0) {
       msg <- paste0(
         "[DRY RUN] The following paths do not exist:\n",
-        paste0(registry_files_exists$path, collapse = "\n ")
+        paste0(registry_files_not_exists$path, collapse = "\n ")
       )
       message(msg)
       logger::log_warn(msg)
@@ -215,7 +224,12 @@ delete_paths <- function(
         if (del_dir) {
           fs::dir_delete(path)
         } else {
-          fs::file_delete(fs::dir_ls(path))
+          # Empty the directory but keep it, hidden files included, as
+          # pipeline$clean() does.
+          contents <- fs::dir_ls(path, all = TRUE)
+          is_subdir <- fs::is_dir(contents)
+          fs::file_delete(contents[!is_subdir])
+          fs::dir_delete(contents[is_subdir])
         }
       }
     }
@@ -223,7 +237,7 @@ delete_paths <- function(
 
   msg <- paste0(
     "Deleted the following paths:\n",
-    paste0(registry_files_exists$path, collapse = "\n ")
+    paste0(targets, collapse = "\n ")
   )
   message(msg)
   logger::log_info(msg)

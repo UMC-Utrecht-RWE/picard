@@ -91,12 +91,13 @@ testthat::test_that("Test delete_paths with paths", {
 
   testthat::expect_message(
     delete_paths(
-      paths = list(file_1, file_2),
-      dry_run = TRUE
+      paths = list(file_1, file_2)
     ),
     regexp = "[DRY RUN] The following paths would be deleted:",
     fixed = TRUE
   )
+  testthat::expect_true(fs::file_exists(file_1))
+  testthat::expect_true(fs::file_exists(file_2))
 
   testthat::expect_message(
     outcomes <- delete_paths(
@@ -150,14 +151,21 @@ testthat::test_that("Test delete_paths with paths with mix", {
   file_1 <- "/45/minutes/of/delay.txt"
   file_2 <- fs::file_create(fs::path(temp_dir, "file_2.txt"))
 
-  testthat::expect_message(
-    delete_paths(
-      paths = list(file_1, file_2),
-      dry_run = TRUE
-    ),
-    regexp = "The following paths do not exist",
-    fixed = TRUE
+  messages <- testthat::capture_messages(
+    delete_paths(paths = list(file_1, file_2))
   )
+  testthat::expect_true(any(grepl(
+    "The following paths do not exist",
+    messages,
+    fixed = TRUE
+  )))
+  testthat::expect_true(any(grepl(file_1, messages, fixed = TRUE)))
+  testthat::expect_false(any(grepl(
+    paste0("do not exist:\n", file_2),
+    messages,
+    fixed = TRUE
+  )))
+  testthat::expect_true(fs::file_exists(file_2))
 })
 
 testthat::test_that("Test delete_paths with paths with dir", {
@@ -189,4 +197,47 @@ testthat::test_that("Test delete_paths with dir", {
     regexp = "Deleted the following paths:",
     fixed = TRUE
   )
+})
+
+testthat::test_that("delete_paths empties a kept directory, hidden files too", {
+  temp_dir <- withr::local_tempdir()
+  fs::dir_create(fs::path(temp_dir, "sub", "deeper"))
+  fs::file_create(fs::path(temp_dir, c("a.csv", ".hidden")))
+  fs::file_create(fs::path(temp_dir, "sub", "deeper", "s.csv"))
+
+  testthat::expect_message(
+    delete_paths(temp_dir, dry_run = FALSE, del_dir = FALSE),
+    regexp = "(contents only)",
+    fixed = TRUE
+  )
+
+  testthat::expect_true(fs::dir_exists(temp_dir))
+  testthat::expect_length(fs::dir_ls(temp_dir, all = TRUE), 0L)
+})
+
+testthat::test_that("delete_paths dry run on a directory deletes nothing", {
+  temp_dir <- withr::local_tempdir()
+  fs::dir_create(fs::path(temp_dir, "sub"))
+  fs::file_create(fs::path(temp_dir, c("a.csv", ".hidden")))
+
+  testthat::expect_message(
+    delete_paths(temp_dir),
+    regexp = "[DRY RUN] The following paths would be deleted:",
+    fixed = TRUE
+  )
+
+  testthat::expect_setequal(
+    fs::path_file(fs::dir_ls(temp_dir, all = TRUE)),
+    c("a.csv", ".hidden", "sub")
+  )
+})
+
+testthat::test_that("delete_paths with del_dir = TRUE removes the directory", {
+  temp_dir <- withr::local_tempdir()
+  target <- fs::dir_create(fs::path(temp_dir, "target", "sub"))
+  fs::file_create(fs::path(target, ".hidden"))
+
+  delete_paths(fs::path(temp_dir, "target"), dry_run = FALSE, del_dir = TRUE)
+
+  testthat::expect_false(fs::dir_exists(fs::path(temp_dir, "target")))
 })

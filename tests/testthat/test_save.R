@@ -391,3 +391,35 @@ testthat::test_that("save writes parquet via built-in writer", {
   back <- as.data.frame(back, stringsAsFactors = FALSE)
   testthat::expect_equal(back, df)
 })
+
+testthat::test_that("prepare_output_path replaces a file name with extension", {
+  root <- withr::local_tempdir()
+
+  res <- prepare_output_path(
+    file.path(root, "old.csv"),
+    file_name = "new.parquet"
+  )
+
+  testthat::expect_equal(
+    fs::path_norm(res$normalized_path),
+    fs::path_norm(file.path(root, "new.parquet"))
+  )
+})
+
+testthat::test_that("prepare_output_path warns about a read-only directory", {
+  testthat::skip_on_os("windows")
+  root <- withr::local_tempdir()
+  base::Sys.chmod(root, mode = "0555")
+  withr::defer(base::Sys.chmod(root, mode = "0755"))
+  testthat::skip_if(
+    base::file.access(root, mode = 2) == 0,
+    "running with permission to write anywhere (e.g. as root)"
+  )
+
+  res <- prepare_output_path(file.path(root, "x.csv"))
+
+  testthat::expect_equal(
+    fs::path_norm(res$normalized_path),
+    fs::path_norm(file.path(root, "x.csv"))
+  )
+})

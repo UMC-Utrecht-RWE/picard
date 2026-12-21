@@ -48,3 +48,4 @@ po/*~
 
 # Package-specific entries below
 logs
+rsconnect/

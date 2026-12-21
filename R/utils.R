@@ -380,7 +380,7 @@ set_dates <- function(
           date_formats = date_formats
         ),
         .SDcols = col
-      ]
+      ] # nolint
     }
   }
 

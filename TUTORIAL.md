@@ -356,6 +356,18 @@ This is the core PICARD script pattern:
 - use PICARD helpers for audit and file I/O,
 - keep the actual transformation logic in plain R.
 
+When a substep needs helpers, call `load_functions()` after `load_config()`.
+For example, the following loads the R files directly in the configured T2
+functions directory, then those in `persons/` and `process_persons/`.
+
+```r
+picard::load_config()
+picard::load_functions("T2", c("persons", "process_persons"))
+```
+
+Omit the second argument to load only shared files. The helpers stay in
+the calling substep's environment.
+
 ## 9. Run the Full Pipeline
 
 In R:
@@ -426,15 +438,22 @@ sql_path <- file.path(
 )
 
 sql <- picard::load_sql_query(
-  file_path = sql_path,
-  params = list(schema = "main", table = "PERSONS")
+  file_path = sql_path
 )
 
 con <- DBI::dbConnect(duckdb::duckdb(), config_pipeline$databases$dir_d2_db)
 on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
-persons <- picard::execute_sql_file(sql = sql, conn = con)
+persons <- picard::execute_sql_file(
+  sql = sql,
+  conn = con,
+  identifiers = list(schema = "main", table = "PERSONS")
+)
 ```
+
+Use `{name}` only for identifiers and `?` for values. Identifiers are quoted
+for the active connection and values are bound through DBI rather than pasted
+into the SQL text.
 
 Use SQL files for reusable extracts and keep R scripts focused on orchestration
 and post-processing.
