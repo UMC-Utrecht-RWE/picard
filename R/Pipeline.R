@@ -22,7 +22,9 @@ pipeline <- R6::R6Class(
     #' @description Initialize the pipeline with a YAML configuration file.
     #' @param config_pipeline Path to the YAML configuration file
     #' @return An instance of the class
-    initialize = function(config_pipeline = file.path("configuration", "config_pipeline.yaml")) { # nolint
+    initialize = function(
+      config_pipeline = file.path("configuration", "config_pipeline.yaml")
+    ) {
       logger::log_info("Initializing Pipeline")
       self$config <- self$load_yaml(config_pipeline)
       self$steps <- self$config$steps
@@ -46,11 +48,14 @@ pipeline <- R6::R6Class(
     #'   deleted without changing the filesystem.
     #' @return Invisibly, the paths found in `content_to_delete`.
     clean = function(content_to_delete, dry_run = TRUE) {
-      if (!base::is.character(content_to_delete) ||
+      if (
+        !base::is.character(content_to_delete) ||
           base::length(content_to_delete) != 1L ||
           base::is.na(content_to_delete) ||
-          !base::nzchar(content_to_delete)) {
-        base::stop("`content_to_delete` must be one non-empty path.",
+          !base::nzchar(content_to_delete)
+      ) {
+        base::stop(
+          "`content_to_delete` must be one non-empty path.",
           call. = FALSE
         )
       }
@@ -72,9 +77,7 @@ pipeline <- R6::R6Class(
       )))
 
       if (target %in% protected_paths) {
-        base::stop("Refusing to clean protected path: ", target,
-          call. = FALSE
-        )
+        base::stop("Refusing to clean protected path: ", target, call. = FALSE)
       }
       if (!fs::dir_exists(target)) {
         base::stop("Directory does not exist: ", target, call. = FALSE)
@@ -88,7 +91,9 @@ pipeline <- R6::R6Class(
 
       if (base::isTRUE(dry_run)) {
         msg <- base::paste0(
-          "[DRY RUN] Would delete contents of ", target, ":\n",
+          "[DRY RUN] Would delete contents of ",
+          target,
+          ":\n",
           base::paste(contents, collapse = "\n")
         )
         base::message(msg)
@@ -126,7 +131,9 @@ pipeline <- R6::R6Class(
             if (all(file.exists(output_paths))) {
               config_file$substep[[substep]] <- FALSE
               logger::log_info(base::paste0(
-                "SKIPPED: ", substep, ", result(s) already present."
+                "SKIPPED: ",
+                substep,
+                ", result(s) already present."
               ))
             }
           }
@@ -154,8 +161,14 @@ pipeline <- R6::R6Class(
           },
           error = function(e) {
             logger::log_error(
-              base::paste(
-                "Failed at", step_name, "with error:", e
+              logger::skip_formatter(
+                # error text may contain { }
+                base::paste(
+                  "Failed at",
+                  step_name,
+                  "with error:",
+                  e
+                )
               )
             )
             base::stop(

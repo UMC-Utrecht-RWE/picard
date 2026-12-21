@@ -49,6 +49,22 @@ testthat::test_that("Pipeline stops on step error", {
   testthat::expect_equal(out, "OK")
 })
 
+testthat::test_that("Pipeline keeps step errors containing curly braces", {
+  bad_path <- file.path(tempdir(), "bad_step_braces.R")
+  writeLines(
+    "stop('{\"exception_type\":\"IO\",\"msg\":\"x\"}')",
+    con = bad_path
+  )
+
+  yaml_path <- file.path(tempdir(), "config_error_braces.yaml")
+  yaml::write_yaml(list(steps = list(FAIL = bad_path)), yaml_path)
+
+  pl <- picard::pipeline$new(config_pipeline = yaml_path)
+
+  # without skip_formatter, glue fails before this error is raised
+  testthat::expect_error(pl$run(), regexp = "Pipeline aborted at step: FAIL")
+})
+
 testthat::test_that("run_substeps executes selected substeps", {
   marker <- tempfile()
   cfg <- create_substep_config(c("step_a", "step_b"), marker_path = marker)
@@ -74,7 +90,8 @@ testthat::test_that("run_substeps validates config keys", {
   bad2 <- list(T2 = list(root = "a", source_code = "b"))
 
   testthat::expect_error(
-    pl$run_substeps(bad1, "T2"), "Missing section in config: T2"
+    pl$run_substeps(bad1, "T2"),
+    "Missing section in config: T2"
   )
   testthat::expect_error(
     pl$run_substeps(bad2, "T2"),
@@ -98,10 +115,12 @@ testthat::test_that("Testing skip step function", {
   output_b <- tempfile(fileext = ".txt")
   on.exit(unlink(c(config_step, config_project, output_a, output_b)))
   yaml::write_yaml(
-    list(substep = list(
-      A = TRUE,
-      B = TRUE
-    )),
+    list(
+      substep = list(
+        A = TRUE,
+        B = TRUE
+      )
+    ),
     config_step
   )
   yaml::write_yaml(
@@ -189,11 +208,13 @@ testthat::test_that("Test with dry_run TRUE", {
   config_step <- tempfile(fileext = ".yaml")
   on.exit(unlink(config_step))
   yaml::write_yaml(
-    list(spec = list(
-      type = "parquet_partition",
-      dataset_dir = dataset_dir,
-      partition_ids = c("B_COAGDEF_AESI", "B_COAGDEF_COV")
-    )),
+    list(
+      spec = list(
+        type = "parquet_partition",
+        dataset_dir = dataset_dir,
+        partition_ids = c("B_COAGDEF_AESI", "B_COAGDEF_COV")
+      )
+    ),
     config_step
   )
   config_file_input <- yaml::read_yaml(config_step)

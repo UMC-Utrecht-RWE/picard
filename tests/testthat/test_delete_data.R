@@ -15,7 +15,6 @@ testthat::test_that("Test with dry_run TRUE", {
 })
 
 testthat::test_that("Test with input errors", {
-
   testthat::expect_error(
     delete_parquet_partition(),
     regexp = "argument \"dataset_dir\" is missing, with no default",
@@ -156,11 +155,15 @@ testthat::test_that("Test delete_paths with paths with mix", {
     delete_paths(paths = list(file_1, file_2))
   )
   testthat::expect_true(any(grepl(
-    "The following paths do not exist", messages, fixed = TRUE
+    "The following paths do not exist",
+    messages,
+    fixed = TRUE
   )))
   testthat::expect_true(any(grepl(file_1, messages, fixed = TRUE)))
   testthat::expect_false(any(grepl(
-    paste0("do not exist:\n", file_2), messages, fixed = TRUE
+    paste0("do not exist:\n", file_2),
+    messages,
+    fixed = TRUE
   )))
   testthat::expect_true(fs::file_exists(file_2))
 })

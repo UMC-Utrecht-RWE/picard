@@ -227,7 +227,11 @@ testthat::test_that("Passing nulls", {
     interpolate_sql_params(
       "{a}, {b}, {c}, {d}, {e}",
       params = list(
-        a = "aa", b = 1, c = 1, d = c("x", "y"), e = c(1, 2)
+        a = "aa",
+        b = 1,
+        c = 1,
+        d = c("x", "y"),
+        e = c(1, 2)
       )
     )
   )
@@ -328,7 +332,8 @@ testthat::test_that("SQL placeholders are validated", {
   )
   testthat::expect_error(
     execute_sql_file(
-      "SELECT * FROM {table}", conn,
+      "SELECT * FROM {table}",
+      conn,
       identifiers = list(table = "x", extra = "y")
     ),
     "Unused identifiers: extra"
@@ -367,7 +372,9 @@ testthat::test_that("SELECT query saves result to Parquet file", {
     # If it's a directory, find the first Parquet file
     parquet_files <- list.files(
       parquet_path,
-      recursive = TRUE, full.names = TRUE, pattern = "\\.parquet$"
+      recursive = TRUE,
+      full.names = TRUE,
+      pattern = "\\.parquet$"
     )
     testthat::expect_true(length(parquet_files) > 0)
     parquet_data <- arrow::read_parquet(parquet_files[1])
@@ -461,19 +468,25 @@ testthat::test_that("identifiers must be a named list of non-empty strings", {
   )
   testthat::expect_error(
     interpolate_sql_identifiers(
-      "SELECT * FROM {schema}.{table}", list(table = "x"), conn
+      "SELECT * FROM {schema}.{table}",
+      list(table = "x"),
+      conn
     ),
     "Missing required identifiers: schema"
   )
   testthat::expect_error(
     interpolate_sql_identifiers(
-      "SELECT * FROM {table}", list(table = ""), conn
+      "SELECT * FROM {table}",
+      list(table = ""),
+      conn
     ),
     "Identifier 'table' must be one non-empty string."
   )
   testthat::expect_error(
     interpolate_sql_identifiers(
-      "SELECT * FROM {table}", list(table = c("a", "b")), conn
+      "SELECT * FROM {table}",
+      list(table = c("a", "b")),
+      conn
     ),
     "Identifier 'table' must be one non-empty string."
   )

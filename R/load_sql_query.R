@@ -66,10 +66,12 @@ load_sql_query <- function(
 
   # Interpolate parameters if provided
   if (!is.null(params)) {
-    .Deprecated(msg = paste(
-      "`load_sql_query(params=)` performs unsafe raw SQL interpolation.",
-      "Pass identifiers and params to `execute_sql_file()` instead."
-    ))
+    .Deprecated(
+      msg = paste(
+        "`load_sql_query(params=)` performs unsafe raw SQL interpolation.",
+        "Pass identifiers and params to `execute_sql_file()` instead."
+      )
+    )
     sql <- interpolate_sql_params(
       sql,
       params
@@ -130,7 +132,9 @@ interpolate_sql_params <- function(sql, params) {
       replacement <- paste(value, collapse = ", ")
     } else {
       stop(
-        "Unsupported parameter type for '", param, "': ",
+        "Unsupported parameter type for '",
+        param,
+        "': ",
         class(value)[1],
         call. = FALSE
       )
@@ -147,8 +151,11 @@ interpolate_sql_params <- function(sql, params) {
 # and cross-checks names. It errors if a placeholder has no matching identifier,
 #  or if an identifier was supplied but never used.
 interpolate_sql_identifiers <- function(sql, identifiers, conn) {
-  if (!is.list(identifiers) || is.null(names(identifiers)) ||
-    any(!nzchar(names(identifiers)))) {
+  if (
+    !is.list(identifiers) ||
+      is.null(names(identifiers)) ||
+      any(!nzchar(names(identifiers)))
+  ) {
     stop("identifiers must be a named list", call. = FALSE)
   }
 
@@ -168,16 +175,24 @@ interpolate_sql_identifiers <- function(sql, identifiers, conn) {
   }
   if (length(unused_identifiers) > 0L) {
     stop(
-      "Unused identifiers: ", paste(unused_identifiers, collapse = ", "),
+      "Unused identifiers: ",
+      paste(unused_identifiers, collapse = ", "),
       call. = FALSE
     )
   }
 
   for (name in placeholder_names) {
     value <- identifiers[[name]]
-    if (!is.character(value) || length(value) != 1L || is.na(value) ||
-      !nzchar(value)) {
-      stop("Identifier '", name, "' must be one non-empty string.",
+    if (
+      !is.character(value) ||
+        length(value) != 1L ||
+        is.na(value) ||
+        !nzchar(value)
+    ) {
+      stop(
+        "Identifier '",
+        name,
+        "' must be one non-empty string.",
         call. = FALSE
       )
     }
@@ -211,8 +226,11 @@ prepare_sql_params <- function(sql, params) {
   )
   if (placeholder_count != length(params)) {
     stop(
-      "SQL contains ", placeholder_count, " value placeholders but ",
-      length(params), " parameters were supplied.",
+      "SQL contains ",
+      placeholder_count,
+      " value placeholders but ",
+      length(params),
+      " parameters were supplied.",
       call. = FALSE
     )
   }
@@ -223,7 +241,8 @@ prepare_sql_params <- function(sql, params) {
     position <- search_from + match - 1L
     replacement <- paste(rep("?", length(value)), collapse = ", ")
     sql <- paste0(
-      substr(sql, 1L, position - 1L), replacement,
+      substr(sql, 1L, position - 1L),
+      replacement,
       substr(sql, position + 1L, nchar(sql))
     )
     search_from <- position + nchar(replacement)
@@ -385,7 +404,9 @@ copy_query_to_parquet <- function(
     )
     copy_options <- paste0(
       copy_options,
-      ", PARTITION_BY (", partition_cols, ")",
+      ", PARTITION_BY (",
+      partition_cols,
+      ")",
       ", FILENAME_PATTERN 'part-{i}'"
     )
   }
