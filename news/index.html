@@ -58,7 +58,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="removed-development-version">Removed<a class="anchor" aria-label="anchor" href="#removed-development-version"></a></h3>
-<ul><li>The package’s own <code>code_quality.yaml</code>, <code>pkgdown.yaml</code>, <code>r_cmd_check.yaml</code>, <code>test_coverage.yaml</code> and <code>testthat.yaml</code> workflows, replaced by the shared ones (tests run inside R CMD check).</li>
+<ul><li>“Reading file: …” is logged at INFO only for data files read with <code><a href="../reference/load.html">load()</a></code>. Files read internally (configuration YAML with <code><a href="../reference/load_config.html">load_config()</a></code>, SQL with <code><a href="../reference/load_sql_query.html">load_sql_query()</a></code>) are logged at DEBUG, so a run no longer lists every configuration file. Function <code>dispatch_reader()</code> removed.</li>
+<li>The package’s own <code>code_quality.yaml</code>, <code>pkgdown.yaml</code>, <code>r_cmd_check.yaml</code>, <code>test_coverage.yaml</code> and <code>testthat.yaml</code> workflows, replaced by the shared ones (tests run inside R CMD check).</li>
 </ul></div>
 </div>
     <div class="section level2">
