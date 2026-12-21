@@ -7,12 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `load_functions()` loads a step's shared R files and selected helper folders into the calling substep after `load_config()`.
+
 ### Changed
 
+- "Reading file: ..." is logged at INFO only for data files read with `load()`. Files read internally (configuration YAML with `load_config()`, SQL with `load_sql_query()`) are logged at DEBUG, so a run no longer lists every configuration file.
 - Pipeline cleanup is now a dry run by default, requires `dry_run = FALSE` to delete files, and refuses dangerous targets such as the filesystem root, home directory, session temporary directory, and current working directory. T2-T5 cleanup methods follow the same behavior.
 - `delete_paths()` now defaults to a dry run, making deletion behavior consistent across the package, and its preview correctly reports nonexistent paths.
 - SQL execution now quotes `{identifier}` placeholders through DBI and binds `?` value parameters, including vectors for `IN (?)` clauses. Raw `load_sql_query(params=)` interpolation is deprecated because it cannot safely distinguish identifiers from values.
 - `R/zzz.R`: grouped the `utils::globalVariables()` entries by where they're used instead of one flat list.
+
+### Removed
+
+- Internal `dispatch_reader()`; `load()` and `load_raw()` call the registered reader directly.
 
 ### Fixed
 

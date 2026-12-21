@@ -14,8 +14,9 @@
 #' @export
 load <- function(file_path, file_name = NULL, col_types = NULL, ...) {
   request <- prepare_load_request(file_path, file_name)
+  logger::log_info(paste0("Reading file: ", basename(request$file_path)))
   result <- tryCatch(
-    dispatch_reader(request, ...),
+    request$reader_func(request$file_path, ...),
     error = function(e) {
       stop(
         "Failed to read file: ", request$file_path, "\n",
@@ -39,7 +40,8 @@ load <- function(file_path, file_name = NULL, col_types = NULL, ...) {
 #' @keywords internal
 load_raw <- function(file_path, file_name = NULL, ...) {
   request <- prepare_load_request(file_path, file_name)
-  dispatch_reader(request, ...)
+  logger::log_debug(paste0("Reading file: ", basename(request$file_path)))
+  request$reader_func(request$file_path, ...)
 }
 
 
@@ -90,17 +92,6 @@ prepare_load_request <- function(file_path, file_name = NULL) {
   )
 }
 
-
-#' Dispatch a prepared file request to its reader
-#'
-#' @param request Named list created by prepare_load_request()
-#' @param ... Additional arguments passed to the reader function
-#' @return The native object returned by the registered reader
-#' @keywords internal
-dispatch_reader <- function(request, ...) {
-  logger::log_info(paste0("Reading file: ", basename(request$file_path)))
-  request$reader_func(request$file_path, ...)
-}
 
 #' Validate and normalize file path
 #'
