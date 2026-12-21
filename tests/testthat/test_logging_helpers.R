@@ -54,3 +54,25 @@ testthat::test_that("start_script_logging names an unnamed script", {
 
   testthat::expect_true(picard::stop_script_logging(envir = env))
 })
+
+testthat::test_that("script logging without print capture still ends the script", {
+  log_dir <- withr::local_tempdir()
+  withr::defer(picard:::.reset_logger_manager_instance())
+  lm <- picard::logger_manager
+  lm$configure(log_dir = log_dir)
+
+  env <- new.env()
+  started <- picard::start_script_logging(
+    "no-capture",
+    capture_prints = FALSE,
+    envir = env
+  )
+
+  testthat::expect_true(started)
+  testthat::expect_true(env$.picard_script_logging_owner)
+  testthat::expect_true(picard::stop_script_logging(envir = env))
+  testthat::expect_null(lm$current_script)
+
+  lines <- base::readLines(lm$global_log_file, warn = FALSE)
+  testthat::expect_true(any(grepl("Script ended: no-capture", lines)))
+})

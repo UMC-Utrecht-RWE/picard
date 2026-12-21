@@ -110,7 +110,10 @@ start_script_logging <- function(
     return(invisible(FALSE))
   }
 
-  started_script <- isTRUE(lm$start_script(script_name))
+  # start_script() returns the logger itself, not TRUE: reaching this line
+  # means the script was started, so this call owns it.
+  lm$start_script(script_name)
+  started_script <- TRUE
   started_capture <- FALSE
 
   if (isTRUE(capture_prints)) {

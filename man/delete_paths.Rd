@@ -12,8 +12,14 @@ Elements may be files or directories.}
 
 \item{dry_run}{Logical; if \code{TRUE} (the default), no files are deleted.}
 
-\item{del_dir}{Logical; if \code{TRUE} (default), delete directories as well
-as files.}
+\item{del_dir}{Logical; if \code{TRUE}, a directory in \code{paths} is deleted
+together with everything in it. If \code{FALSE} (the default), the directory
+is kept and emptied: every file and subdirectory inside it is deleted,
+hidden files included.}
+}
+\value{
+A \code{data.table} with one row per path: \code{path}, \code{exists} and \code{type}
+(\code{"file"}, \code{"directory"} or \code{"unrecognized"}).
 }
 \description{
 Deletes files from the filesystem with an optional dry run mode.
